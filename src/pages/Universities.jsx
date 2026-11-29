@@ -29,7 +29,8 @@ const GET = {
 }
 
 export default function Universities({ query, setQuery, mode = 'all', section = null }) {
-  const { unis: allUnis, loading, update, sections, traits, schoolInfo } = useStore()
+  const { unis: allUnis, loading, update, remove, sections, traits, schoolInfo } = useStore()
+  const [deleting, setDeleting] = useState(null) // course awaiting permanent-delete confirmation (Universities page)
   const traitCols = traits.filter((t) => t.column)
   const [selected, setSelected] = useState([]) // course ids ticked on the Interested page
   const [assigning, setAssigning] = useState(null) // { id }: dialog open, chosen destination section
@@ -37,7 +38,7 @@ export default function Universities({ query, setQuery, mode = 'all', section = 
   const sectionView = mode === 'section'
   const lead = mode !== 'section' // radio column: Universities page (add to Interested) and Interested page (add to section)
   const traitColumns = traitCols.map((t) => ({ key: `trait:${t.id}`, label: t.name, nosort: true }))
-  const columns = [...(interestedView && !lead ? COLUMNS.slice(1) : COLUMNS), ...traitColumns, ...(interestedView ? [{ key: 'trash', label: '', nosort: true }] : [])] // trash goes last
+  const columns = [...(interestedView && !lead ? COLUMNS.slice(1) : COLUMNS), ...traitColumns, { key: 'trash', label: '', nosort: true }] // trash goes last
   const unis = useMemo(
     () => (mode === 'all' ? allUnis : allUnis.filter((u) => u.interested && (!sectionView || u.section === section?.id))),
     [allUnis, mode, sectionView, section],
@@ -204,8 +205,8 @@ export default function Universities({ query, setQuery, mode = 'all', section = 
                           )
                         ),
                       )}
-                      {interestedView && (
-                        <td className="pick-cell" onClick={(e) => e.stopPropagation()}>
+                      <td className="pick-cell">
+                        {interestedView ? (
                           <button
                             className="icon-btn danger-text"
                             onClick={() => setPending({ u, value: false, scope: sectionView ? 'section' : 'interested' })}
@@ -214,8 +215,12 @@ export default function Universities({ query, setQuery, mode = 'all', section = 
                           >
                             <Icon name="trash" size={16} />
                           </button>
-                        </td>
-                      )}
+                        ) : (
+                          <button className="icon-btn danger-text" onClick={() => setDeleting(u)} aria-label={`Delete ${lbl(u)}`} title="Delete this course">
+                            <Icon name="trash" size={16} />
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   )
                 })
@@ -331,6 +336,34 @@ export default function Universities({ query, setQuery, mode = 'all', section = 
               }}
             >
               Add{picking.length ? ` (${picking.length})` : ''}
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      {deleting && (
+        <Modal title="Delete course?" onClose={() => setDeleting(null)}>
+          <p className="confirm-text">
+            Permanently delete <strong>{lbl(deleting)}</strong>?
+          </p>
+          <p className="confirm-text muted">
+            It will be removed everywhere (Interested, sections and Compare), along with its checklist, notes and traits. This can’t be undone. Tip: use Settings → Download backup first if you might want it back.
+            {allUnis.filter((x) => x.university === deleting.university).length === 1 && ' It is the only course saved for this university, so the university will disappear too.'}
+          </p>
+          <div className="row-actions">
+            <button className="btn ghost" onClick={() => setDeleting(null)}>
+              Cancel
+            </button>
+            <button
+              className="btn danger"
+              onClick={async () => {
+                const u = deleting
+                setDeleting(null)
+                setSelected((sel) => sel.filter((id) => id !== u.id))
+                await remove(u.id)
+              }}
+            >
+              Delete
             </button>
           </div>
         </Modal>
