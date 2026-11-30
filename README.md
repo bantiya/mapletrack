@@ -1,8 +1,24 @@
 # MapleTrack
 
 Tracker for Canadian MS (CS / Data Science / AI) applications. React + Vite.
-Step 1 (this version): Dashboard, sortable/filterable university list, university detail page, add/edit/delete.
-Data is stored in the browser for now (`src/data/api.js`) — Step 2 swaps this for Google Sheets.
+Dashboard, sortable/filterable university list, university detail page with a per-program checklist, add/edit/delete, and a Compare view.
+Data lives in a shared Google Sheet via Apps Script (see `apps-script/README.md`); with no sheet URL set it falls back to browser storage.
+
+## Screenshots
+
+**Dashboard** – application pipeline, quick actions and upcoming deadlines
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+**Universities** – sortable, filterable list of programs
+
+![Universities](docs/screenshots/universities.png)
+
+**University detail** – overview, status and application checklist
+
+![University detail](docs/screenshots/university-detail.png)
+
+*Screenshots use the sample seed data.*
 
 ## Run locally
 
